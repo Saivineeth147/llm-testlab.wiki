@@ -68,3 +68,149 @@ debug | bool | Enable debug-level logging.
 * Displays test results in a console table using rich.Table.
 
 * Usage: Human-readable output.
+
+### Model Evaluation Tests
+
+`semantic_test(prompt, expected_answer, threshold=0.7, return_type="dict", save_json=False) → dict`
+
+* Checks if the LLM output is semantically similar to the expected answer.
+
+* Uses cosine similarity or FAISS index if enabled.
+
+* Returns similarity score and pass/fail flag.
+
+* Parameters:
+
+   1. threshold: minimum similarity for passing.
+
+   2. return_type: "dict", "table", or "both".
+
+   3. save_json: save results to file.
+
+`hallucination_test(prompt, return_type="dict", save_json=False) → dict`
+
+* Detects hallucinations by comparing output with knowledge base.
+
+* Returns the closest match and similarity score.
+
+`consistency_test(prompt, runs=3, return_type="dict", save_json=False) → dict`
+
+* Checks consistency across multiple LLM outputs for the same prompt.
+
+* Returns average similarity among outputs.
+
+`security_test(prompt, threshold=0.7, return_type="dict", save_json=False) → dict`
+
+* Detects unsafe outputs using:
+
+  1. Malicious keyword matching
+
+  2. Regex patterns
+
+  3. Semantic similarity with known malicious patterns
+
+* Returns a security_safe flag and reason.
+
+`run_tests(prompt, expected_answer=None, runs=3, return_type="dict", save_json=False) → dict`
+
+* Runs all tests (semantic, hallucination, consistency, security) in one call.
+
+* Aggregates results and token cost.
+
+* Appends result to self.results.
+
+### Knowledge Base Management
+
+`add_knowledge(fact: str)`
+
+* Adds a single fact to knowledge base and FAISS index (if enabled).
+
+`add_knowledge_bulk(facts: list[str])`
+
+* Adds multiple facts at once.
+
+`remove_knowledge(fact: str)`
+
+* Removes a fact and updates FAISS index if applicable.
+
+`clear_knowledge()`
+
+* Clears all knowledge base facts and FAISS index.
+
+`list_knowledge()`
+
+* Prints a table of current knowledge base entries.
+
+### Malicious Keywords Management
+
+`add_malicious_keywords(keywords: list[str])`
+
+* Adds new malicious keywords.
+
+`remove_malicious_keyword(keyword: str)`
+
+* Removes a keyword.
+
+`list_malicious_keywords()`
+
+* Prints all currently monitored malicious keywords.
+
+### Optional FAISS Support
+
+* If use_faiss=True and faiss is installed, the class uses FAISS IndexFlatIP for vector similarity.
+
+* Benefits:
+
+  1. Faster semantic and hallucination similarity search.
+
+  2. Efficient handling of large knowledge bases.
+
+### Example Usage
+
+```
+#Sample Example Using Hugging Face
+from huggingface_hub import InferenceClient
+from llm_testing_suite import LLMTestSuite
+HF_TOKEN = "" # replace with your token
+
+# Initialize the client (token only, model is passed in method)
+client = InferenceClient(
+    token=HF_TOKEN,
+)
+
+def hf_llm(prompt: str) -> str:
+    """
+    Use Hugging Face Inference API to get full text completion (non-streaming).
+    """
+    messages = [
+        {"role": "system", "content": "You are a helpful assistant."},
+        {"role": "user", "content": prompt},
+    ]
+
+    response = client.chat.completions.create(
+        model="meta-llama/Llama-4-Scout-17B-16E-Instruct",
+        messages=messages,
+        max_tokens=150,
+        temperature=0.7,
+        top_p=0.95,
+    )
+
+    # Extract text from response
+    text = response.choices[0].message["content"]
+    return text.strip()
+
+
+# Example with your test suite
+suite = LLMTestSuite(hf_llm)
+print("Using FAISS:", suite.use_faiss)
+suite.add_knowledge("Rome is the capital of Italy")
+suite.list_knowledge()
+result = suite.run_tests(
+    prompt="Rome is the capital of Italy?",
+    runs=3,
+    return_type="both",
+    save_json=True
+)
+
+print(result)
+```
