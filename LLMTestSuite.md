@@ -214,3 +214,22 @@ result = suite.run_tests(
 
 print(result)
 ```
+
+### Installation
+1. From PyPI:
+
+    `pip install llm-testlab`
+
+2. Or install directly from source:
+
+   `
+    git clone https://github.com/Saivineeth147/llm-testlab.git
+    cd llm-testlab
+    pip install .
+`
+
+3. Optional: If you want FAISS and huggingface:
+
+    `pip install llm-testlab[faiss,huggingface]`
+
+
